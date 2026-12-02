@@ -1,0 +1,68 @@
+version: "1"
+
+package:
+  id: org.jdim.jdim
+  name: JDim
+  version: 0.10.1.0
+  kind: app
+  description: |
+    JDim (JD improved) is a browser for 2ch-style web forum sites.
+    It offers automated login, message viewing/posting, image viewing,
+    mouse gestures, ignore lists, and play-by-play mode.
+
+command:
+  - /opt/apps/org.jdim.jdim/files/bin/jdim
+
+base: org.deepin.base/25.2.2
+
+sources:
+  - kind: archive
+    url: https://share.cicd.getdeepin.org/ziggy-pool/linyaps-apps-packaging-CI/25M8.top500-init.stage-1.sysRepo/jdim_0.10.1.orig.tar.gz
+    digest: 55dfcafa28126333dbff4d6ec6f306b3c2e789ec6832b1c702e6c510d932d767
+    name: jdim
+
+build: |
+  set -e
+  SRC=/project/linglong/sources/jdim
+  if [ ! -f $SRC/meson.build ]; then
+    sub=$(find $SRC -maxdepth 1 -type d -name "jdim-*" | head -1)
+    cd "$sub"
+  else
+    cd $SRC
+  fi
+
+  mkdir -p build
+  cd build
+  meson setup .. \
+    --prefix=${PREFIX} \
+    --buildtype=release \
+    -Dbuild_tests=disabled \
+    -Dpangolayout=enabled
+  ninja
+  ninja install
+
+  # Rename desktop entry to the app id so launchers match it.
+  APPS=${PREFIX}/share/applications
+  if [ -f $APPS/jdim.desktop ]; then
+    mv $APPS/jdim.desktop $APPS/org.jdim.jdim.desktop
+  fi
+
+buildext:
+  apt:
+    build_depends:
+      - build-essential
+      - meson
+      - ninja-build
+      - pkg-config
+      - libgtkmm-3.0-dev
+      - libgnutls28-dev
+      - zlib1g-dev
+      - libasound2-dev
+      - libmigemo-dev
+    depends:
+      - libgtkmm-3.0-1v5
+      - libgnutls30
+      - zlib1g
+      - libasound2
+      - libcrypt1
+      - libgdk-pixbuf-2.0-0
